@@ -1,0 +1,87 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\cburrell\\NXOpen Projects\\AssemblyHealthReportConsolApp\\AssemblyHealthReportConsolApp\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{299C66F7-EEFB-4B9D-A378-76BFB5AE7A40}|AssemblyHealthReportConsolApp.vbproj|c:\\users\\cburrell\\nxopen projects\\assemblyhealthreportconsolapp\\assemblyhealthreportconsolapp\\assemblyhealthreportconsolapp.bat||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{299C66F7-EEFB-4B9D-A378-76BFB5AE7A40}|AssemblyHealthReportConsolApp.vbproj|solutionrelative:assemblyhealthreportconsolapp.bat||{3B902123-F8A7-4915-9F01-361F908088D0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{299C66F7-EEFB-4B9D-A378-76BFB5AE7A40}|AssemblyHealthReportConsolApp.vbproj|c:\\users\\cburrell\\nxopen projects\\assemblyhealthreportconsolapp\\assemblyhealthreportconsolapp\\assemblyhealthreportconsolapp.md||{EFC0BB08-EA7D-40C6-A696-C870411A895B}",
+      "RelativeMoniker": "D:0:0:{299C66F7-EEFB-4B9D-A378-76BFB5AE7A40}|AssemblyHealthReportConsolApp.vbproj|solutionrelative:assemblyhealthreportconsolapp.md||{EFC0BB08-EA7D-40C6-A696-C870411A895B}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{299C66F7-EEFB-4B9D-A378-76BFB5AE7A40}|AssemblyHealthReportConsolApp.vbproj|C:\\Users\\cburrell\\NXOpen Projects\\AssemblyHealthReportConsolApp\\AssemblyHealthReportConsolApp\\assemblyhealthreport.vb||{2C015C70-C72C-11D0-88C3-00A0C9110049}",
+      "RelativeMoniker": "D:0:0:{299C66F7-EEFB-4B9D-A378-76BFB5AE7A40}|AssemblyHealthReportConsolApp.vbproj|solutionrelative:assemblyhealthreport.vb||{2C015C70-C72C-11D0-88C3-00A0C9110049}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 4,
+          "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{3ae79031-e1bc-11d0-8f78-00a0c9110057}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{eefa5220-e298-11d0-8f78-00a0c9110057}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{aa2115a1-9712-457b-9047-dbb71ca2cdd2}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "AssemblyHealthReportConsolApp.md",
+              "DocumentMoniker": "C:\\Users\\cburrell\\NXOpen Projects\\AssemblyHealthReportConsolApp\\AssemblyHealthReportConsolApp\\AssemblyHealthReportConsolApp.md",
+              "RelativeDocumentMoniker": "AssemblyHealthReportConsolApp.md",
+              "ToolTip": "C:\\Users\\cburrell\\NXOpen Projects\\AssemblyHealthReportConsolApp\\AssemblyHealthReportConsolApp\\AssemblyHealthReportConsolApp.md",
+              "RelativeToolTip": "AssemblyHealthReportConsolApp.md",
+              "ViewState": "AgIAALgAAAAAAAAAAAAhwAwBAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
+              "WhenOpened": "2025-11-10T22:27:44.092Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "AssemblyHealthReportConsolApp.bat",
+              "DocumentMoniker": "C:\\Users\\cburrell\\NXOpen Projects\\AssemblyHealthReportConsolApp\\AssemblyHealthReportConsolApp\\AssemblyHealthReportConsolApp.bat",
+              "RelativeDocumentMoniker": "AssemblyHealthReportConsolApp.bat",
+              "ToolTip": "C:\\Users\\cburrell\\NXOpen Projects\\AssemblyHealthReportConsolApp\\AssemblyHealthReportConsolApp\\AssemblyHealthReportConsolApp.bat",
+              "RelativeToolTip": "AssemblyHealthReportConsolApp.bat",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABgAAAAfAAAAAAAAAA==",
+              "Icon": "00000000-0000-0000-0000-000000000000.000000|iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAH/SURBVEhL7dU/aBNhHMbxby5pgjo6WK1DaGOJ8Q8qFmxBWnGxaqk4OIriWBChKTEBFam0SkEdRByEDp3VRYqKDoJSMCpW0VoaTawWXJNo7tL7XV6XKvY1ryUYB8HPcvB7n/ee9ziOg79JKaWP/j2\u002BZGIgCyqsL9SHL2fV4\u002Bb7eg5UvYIK\u002B5KJuDo7OPRTvH7OnEph6UOdKx73Hj3lzsMnuCL68pKMBSWnzJuZHNPvZ3FsB8dxyGQ/8Tg9ydeSrceNjAWTUxkyH\u002BbI5D7iiiAivHo7w\u002BzcZ569nNLjRsaCWCSM5QMRj\u002B6uHXTvakcWijZFI3rcyFiglMK2HTwRlFIopRAR/BZUVEWPGxkLXk\u002B/Wzixy83xB9y4fR9PhJJtM5F\u002BoceNjAVbNrSyZtVKNkZbEHERzyW6rplYawudHW163MhYsGL5Mjrbt7M\u002B0ozfsghYFts2x\u002Bho28rV0TGGL13Rt1QV0Ae6YLCBw4d6Abg1fpeJ9HOKxSLiztPXn2B3104O9uzXt/1gfIJqQqEQhUKBc6kBhk\u002BnyOfzKO/3L7ymAm/exZ0vo1QFpSq45TKyxNddU0FFeTT4/RyPn6TvRJxgwM\u002BXYkGPLVJTQe/ePVy7PELT6kbWNjUyNnqdY0eP6LFFair4bmRokIsXzuvjqnzJRH8WfH/8T6hO5fTJf7/4Bn2yzOdgnYQEAAAAAElFTkSuQmCC",
+              "WhenOpened": "2025-11-10T22:27:00.524Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "AssemblyHealthReport.vb",
+              "DocumentMoniker": "C:\\Users\\cburrell\\NXOpen Projects\\AssemblyHealthReportConsolApp\\AssemblyHealthReportConsolApp\\AssemblyHealthReport.vb",
+              "RelativeDocumentMoniker": "AssemblyHealthReport.vb",
+              "ToolTip": "C:\\Users\\cburrell\\NXOpen Projects\\AssemblyHealthReportConsolApp\\AssemblyHealthReportConsolApp\\AssemblyHealthReport.vb",
+              "RelativeToolTip": "AssemblyHealthReport.vb",
+              "ViewState": "AgIAAGMAAAAAAAAAAAAswIAAAAAQAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003361|",
+              "WhenOpened": "2025-10-10T13:29:46.208Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{cce594b6-0c39-4442-ba28-10c64ac7e89f}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

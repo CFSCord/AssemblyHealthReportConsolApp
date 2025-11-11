@@ -1,0 +1,9 @@
+===========================================
+Timestamp: 2025-11-10 10:32:16
+User: CordBurrell
+Computer: AAD-PW00Q4YJ
+Domain: AzureAD
+Part: 2229228/02
+Load Option: Partially Load Lightweight Display
+Report Path: C:\Users\cburrell\AppData\Local\Temp\AssemblyHealthReportConsolApp_Report_20251110_103216.txt
+===========================================

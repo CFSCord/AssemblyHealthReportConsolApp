@@ -1,0 +1,297 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+using NXOpen;
+using NXOpen.UF;
+
+public class BatchMeshing
+{
+    // added public class members here
+    public static Session theSession = null;
+    public static UFSession theUFSession = null;
+    public static void Main(string[] argv)
+    {
+        theSession = Session.GetSession();
+        theUFSession = NXOpen.UF.UFSession.GetUFSession();
+        //
+        // Get the complete path and filename to open
+        // from the first execution string input
+        //
+        string myfiletoOpen = argv[0];
+        PartLoadStatus loadStatus;
+        BasePart basePart = theSession.Parts.OpenBaseDisplay(myfiletoOpen, out loadStatus);
+
+        Part myworkPart = theSession.Parts.Work;
+        loadStatus.Dispose();
+        string pandfn = basePart.FullPath;
+        string pathDivider = "\\";
+
+        int lastDividerPosition = pandfn.LastIndexOf(pathDivider);
+        if (lastDividerPosition < 0)
+            lastDividerPosition = pandfn.Length - 1;
+        string workDir = pandfn.Substring(0, lastDividerPosition) + pathDivider;
+        int beginName = lastDividerPosition + 1;
+        if (beginName < 0)
+            beginName = pandfn.Length - 1;
+        int dot = pandfn.LastIndexOf(".");
+        if (dot < 0 || dot < beginName)
+            dot = pandfn.Length - 1;
+        string partfilename = pandfn.Substring(beginName, dot - beginName);
+
+        CreateFEM(workDir, partfilename, pathDivider);
+    }
+
+    public static void CreateFEM(string createWorkDir, string createWorkFile, string cpDivider)
+    {
+        Part workPart = theSession.Parts.Work;
+        Part TMPworkPart = theSession.Parts.Work;
+        Part displayPart = theSession.Parts.Display;
+
+        FileNew fileNew1;
+        fileNew1 = theSession.Parts.FileNew();
+
+        // ----------------------------------------------
+        //   Dialog Begin New Part File
+        // ----------------------------------------------
+        fileNew1.TemplateFileName = "FemThermalFlowMetric.fem";
+        fileNew1.Application = FileNewApplication.CaeFem;
+        fileNew1.Units = NXOpen.Part.Units.Millimeters;
+
+        // added code here...
+        string femFilename = createWorkDir + createWorkFile + "_f.fem";
+        string idealFilename = createWorkDir + createWorkFile + "_i.prt";
+        try
+        {
+            System.IO.FileInfo femfile1 = new System.IO.FileInfo(femFilename);
+            if (femfile1.Exists)
+            {
+                femfile1.Delete();
+            }
+        }
+        finally
+        {
+
+        }
+        try
+        {
+            System.IO.FileInfo ifemfile1 = new System.IO.FileInfo(idealFilename);
+            if (ifemfile1.Exists)
+            {
+                ifemfile1.Delete();
+            }
+        }
+        finally
+        {
+
+        }
+
+        fileNew1.NewFileName = femFilename;
+        fileNew1.MasterFileName = "";
+        fileNew1.UseBlankTemplate = false;
+        fileNew1.MakeDisplayedPart = true;
+
+        NXObject nxObject1;
+        nxObject1 = fileNew1.Commit();
+
+        workPart = null;
+        NXOpen.CAE.FemPart workFemPart = (NXOpen.CAE.FemPart)theSession.Parts.BaseWork;
+        displayPart = null;
+        NXOpen.CAE.FemPart displayFemPart = (NXOpen.CAE.FemPart)theSession.Parts.BaseDisplay;
+        fileNew1.Destroy();
+
+        PartLoadStatus loadStatus;
+        theSession.Parts.SetDisplay(TMPworkPart, false, true, out loadStatus);
+
+        workFemPart = null;
+        workPart = theSession.Parts.Work;
+        displayFemPart = null;
+        displayPart = theSession.Parts.Display;
+        // ----------------------------------------------
+        //   Dialog Begin New FEM
+        // ----------------------------------------------
+
+        NXOpen.CAE.FemPart femPart1 = (NXOpen.CAE.FemPart)nxObject1;
+        theSession.Parts.SetDisplay(femPart1, false, true, out loadStatus);
+
+        workPart = null;
+        workFemPart = (NXOpen.CAE.FemPart)theSession.Parts.BaseWork;
+        displayPart = null;
+        displayFemPart = (NXOpen.CAE.FemPart)theSession.Parts.BaseDisplay;
+        theSession.Parts.SetWork(workFemPart);
+
+        workFemPart = (NXOpen.CAE.FemPart)theSession.Parts.BaseWork;
+        NXOpen.CAE.FemPart femPart3 = workFemPart;
+        NXOpen.CAE.FemSynchronizeOptions femSynchronizeOptions1;
+        femSynchronizeOptions1 = femPart3.NewFemSynchronizeOptions();
+
+        femSynchronizeOptions1.SynchronizePointsFlag = false;
+        femSynchronizeOptions1.SynchronizeCoordinateSystemFlag = false;
+        femSynchronizeOptions1.SynchronizeLinesFlag = false;
+        femSynchronizeOptions1.SynchronizeArcsFlag = false;
+        femSynchronizeOptions1.SynchronizeSplinesFlag = false;
+        femSynchronizeOptions1.SynchronizeConicsFlag = false;
+        femSynchronizeOptions1.SynchronizeSketchCurvesFlag = false;
+
+        NXOpen.CAE.FemPart femPart4 = workFemPart;
+        Body[] bodies1 = new Body[0];
+        string[] description1 = new string[0];
+
+        // changed path here...
+        femPart4.FinalizeCreation(TMPworkPart, idealFilename,
+            NXOpen.CAE.FemPart.UseBodiesOption.AllBodies, bodies1,
+            femSynchronizeOptions1, "NX THERMAL / FLOW", "Thermal", description1);
+
+        workFemPart = (NXOpen.CAE.FemPart)theSession.Parts.BaseWork;
+        displayFemPart = (NXOpen.CAE.FemPart)theSession.Parts.BaseDisplay;
+        femSynchronizeOptions1.Dispose();
+        femSynchronizeOptions1 = null;
+
+
+        NXOpen.CAE.FEModel fEModel1 = (NXOpen.CAE.FEModel)workFemPart.FindObject("FEModel");
+        NXOpen.CAE.MeshManager meshManager1 = (NXOpen.CAE.MeshManager)fEModel1.Find("MeshManager");
+        NXOpen.CAE.Mesh3d nullCAE_Mesh3d = null;
+        NXOpen.CAE.Mesh3dTetBuilder mesh3dTetBuilder1;
+        mesh3dTetBuilder1 = meshManager1.CreateMesh3dTetBuilder(nullCAE_Mesh3d);
+
+        Expression expression1;
+        expression1 = mesh3dTetBuilder1.PropertyTable.GetScalarPropertyValue("quad mesh overall edge size");
+        Unit unit1 = (Unit)workFemPart.UnitCollection.FindObject("MilliMeter");
+        workFemPart.Expressions.EditWithUnits(expression1, unit1, "2.5");
+
+        mesh3dTetBuilder1.PropertyTable.SetScalarPropertyValue("quad mesh overall edge size", expression1);
+        mesh3dTetBuilder1.PropertyTable.SetBooleanPropertyValue("mapped mesh option bool", true);
+        mesh3dTetBuilder1.PropertyTable.SetIntegerPropertyValue("fillet num elements", 3);
+        mesh3dTetBuilder1.PropertyTable.SetIntegerPropertyValue("num elements on cylinder circumference", 6);
+
+        Expression expression2;
+        expression2 = mesh3dTetBuilder1.PropertyTable.GetScalarPropertyValue("element size on cylinder height");
+        workFemPart.Expressions.EditWithUnits(expression2, unit1, "1");
+
+        mesh3dTetBuilder1.PropertyTable.SetScalarPropertyValue("element size on cylinder height", expression2);
+        mesh3dTetBuilder1.PropertyTable.SetBooleanPropertyValue("create pyramids bool", false);
+        mesh3dTetBuilder1.PropertyTable.SetIntegerPropertyValue("midnodes", 0);
+
+        Expression expression3;
+        expression3 = mesh3dTetBuilder1.PropertyTable.GetScalarPropertyValue("max jacobian");
+        expression3.RightHandSide = "10";
+        mesh3dTetBuilder1.PropertyTable.SetScalarPropertyValue("max jacobian", expression3);
+
+        Expression expression4;
+        expression4 = mesh3dTetBuilder1.PropertyTable.GetScalarPropertyValue("surface mesh size variation");
+        expression4.RightHandSide = "50";
+        mesh3dTetBuilder1.PropertyTable.SetScalarPropertyValue("surface mesh size variation", expression4);
+
+        Expression expression5;
+        expression5 = mesh3dTetBuilder1.PropertyTable.GetScalarPropertyValue("volume mesh size variation");
+        expression5.RightHandSide = "50";
+        mesh3dTetBuilder1.PropertyTable.SetScalarPropertyValue("volume mesh size variation", expression5);
+        mesh3dTetBuilder1.PropertyTable.SetBooleanPropertyValue("mesh transition bool", true);
+        mesh3dTetBuilder1.PropertyTable.SetBooleanPropertyValue("remesh on bad quality bool", false);
+
+        Expression expression6;
+        expression6 = mesh3dTetBuilder1.PropertyTable.GetScalarPropertyValue("small feature tolerance");
+        expression6.RightHandSide = "10";
+        mesh3dTetBuilder1.PropertyTable.SetScalarPropertyValue("small feature tolerance", expression6);
+
+        mesh3dTetBuilder1.PropertyTable.SetIntegerPropertyValue("midnodes", 0);
+
+        UFSf theUFsf = theUFSession.Sf;
+        int numBodies = 0;
+        Tag[] pbodiesTags = null;
+        theUFsf.AskAllPolygonBodies(out numBodies, out pbodiesTags);
+
+        for (int k1 = 0; k1 < pbodiesTags.Length; k1++)
+        {
+            TaggedObject caeTBobj = NXOpen.Utilities.NXObjectManager.Get(pbodiesTags[k1]);
+            NXOpen.CAE.CAEBody caeBody1 = (NXOpen.CAE.CAEBody)caeTBobj;
+            bool added1 = mesh3dTetBuilder1.SelectionList.Add(caeBody1);
+        }
+
+        NXOpen.CAE.MeshCollector nullCAE_MeshCollector = null;
+        NXOpen.CAE.MeshCollectorBuilder meshCollectorBuilder1;
+        meshCollectorBuilder1 = meshManager1.CreateCollectorBuilder(nullCAE_MeshCollector, "Solid");
+        meshCollectorBuilder1.CollectorName = "Solid(1)";
+
+        // ----------------------------------------------
+        //   Dialog Begin Mesh Collector
+        // ----------------------------------------------
+        NXOpen.PhysMat.PhysicalMaterialListBuilder physicalMaterialListBuilder1;
+        physicalMaterialListBuilder1 = workFemPart.MaterialManager.PhysicalMaterials.CreateListBlockBuilder();
+
+        // ----------------------------------------------
+        //   Dialog Begin Material List
+        // ----------------------------------------------
+
+        PhysicalMaterial physicalMaterial1;
+        physicalMaterial1 = workFemPart.MaterialManager.PhysicalMaterials.LoadFromNxmatmllibrary("Aluminum_6061");
+
+        meshCollectorBuilder1.CollectorName = "AL6061blade";
+        meshCollectorBuilder1.PropertyTable.SetMaterialPropertyValue("material", false, physicalMaterial1);
+        meshCollectorBuilder1.PropertyTable.SetBooleanPropertyValue("radiation", false);
+
+        physicalMaterialListBuilder1.Destroy();
+        NXObject nXObject122;
+        nXObject122 = meshCollectorBuilder1.Commit();
+        meshCollectorBuilder1.Destroy();
+
+        NXOpen.CAE.MeshCollector meshCollector1 = (NXOpen.CAE.MeshCollector)nXObject122;
+        mesh3dTetBuilder1.ElementType.DestinationCollector.ElementContainer = meshCollector1;
+        mesh3dTetBuilder1.ElementType.DestinationCollector.AutomaticMode = false;
+        mesh3dTetBuilder1.ElementType.ElementDimension = NXOpen.CAE.ElementTypeBuilder.ElementType.FreeSolid;
+        mesh3dTetBuilder1.ElementType.ElementTypeName = "TET4";
+
+        NXOpen.CAE.DestinationCollectorBuilder destinationCollectorBuilder1;
+        destinationCollectorBuilder1 = mesh3dTetBuilder1.ElementType.DestinationCollector;
+        destinationCollectorBuilder1.ElementContainer = meshCollector1;
+        destinationCollectorBuilder1.AutomaticMode = false;
+
+        Expression expression7;
+        expression7 = mesh3dTetBuilder1.PropertyTable.GetScalarPropertyValue("quad mesh overall edge size");
+
+        workFemPart.Expressions.EditWithUnits(expression7, unit1, "2.5");
+
+        mesh3dTetBuilder1.PropertyTable.SetScalarPropertyValue("quad mesh overall edge size", expression7);
+        mesh3dTetBuilder1.PropertyTable.SetBooleanPropertyValue("mapped mesh option bool", true);
+        mesh3dTetBuilder1.PropertyTable.SetIntegerPropertyValue("midnodes", 0);
+
+        Expression expression8;
+        expression8 = mesh3dTetBuilder1.PropertyTable.GetScalarPropertyValue("max jacobian");
+        expression8.RightHandSide = "10";
+        mesh3dTetBuilder1.PropertyTable.SetScalarPropertyValue("max jacobian", expression8);
+
+        Expression expression9;
+        expression9 = mesh3dTetBuilder1.PropertyTable.GetScalarPropertyValue("surface mesh size variation");
+        expression9.RightHandSide = "50";
+        mesh3dTetBuilder1.PropertyTable.SetScalarPropertyValue("surface mesh size variation", expression9);
+
+        Expression expression10;
+        expression10 = mesh3dTetBuilder1.PropertyTable.GetScalarPropertyValue("volume mesh size variation");
+        expression10.RightHandSide = "50";
+
+        mesh3dTetBuilder1.PropertyTable.SetScalarPropertyValue("volume mesh size variation", expression10);
+        mesh3dTetBuilder1.PropertyTable.SetBooleanPropertyValue("mesh transition bool", true);
+        mesh3dTetBuilder1.PropertyTable.SetBooleanPropertyValue("remesh on bad quality bool", false);
+
+        Expression expression11;
+        expression11 = mesh3dTetBuilder1.PropertyTable.GetScalarPropertyValue("small feature tolerance");
+        expression11.RightHandSide = "10";
+
+        mesh3dTetBuilder1.PropertyTable.SetScalarPropertyValue("small feature tolerance", expression11);
+
+        Expression expression12;
+        expression12 = mesh3dTetBuilder1.PropertyTable.GetScalarPropertyValue("quad mesh overall edge size");
+        workFemPart.Expressions.EditWithUnits(expression12, unit1, "2.51");
+
+        mesh3dTetBuilder1.PropertyTable.SetScalarPropertyValue("quad mesh overall edge size", expression12);
+        mesh3dTetBuilder1.AutoResetOption = false;
+
+
+        NXOpen.CAE.Mesh[] meshes1;
+        meshes1 = mesh3dTetBuilder1.CommitMesh();
+
+        mesh3dTetBuilder1.Destroy();
+        NXOpen.CAE.FemPart femPart5 = workFemPart;
+        PartSaveStatus partSaveStatus1;
+        partSaveStatus1 = femPart5.Save(NXOpen.BasePart.SaveComponents.True, NXOpen.BasePart.CloseAfterSave.True);
+    }
+}

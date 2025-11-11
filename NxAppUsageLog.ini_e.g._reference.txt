@@ -1,0 +1,25 @@
+﻿# SettingsPath - Leave blank/no entry (can be passed as argument if needed)
+# SettingsPath=
+
+LogPath=${TEMP}\
+LogName=nx_user_apps_log
+LogExtension=.csv
+
+# LogFullPath - Use when desired to specify complete path on one line
+# LogFullPath=${TEMP}\nx_user_apps_log.csv
+
+# AppDateTime - Leave blank/no entry (passed as argument from calling app)
+# AppDateTime=
+
+# AppName - Leave blank/no entry (passed as argument from calling app)
+# AppName=
+
+# AppNote - Leave blank/no entry (passed as argument from calling app)
+# AppNote=
+
+DateTimePattern=yyyy-MM-dd HH:mm:ss
+DurationPattern=hh:mm:ss
+OutputPattern=DateTime,"AppName","AppNote",AppDuration
+
+# AppDuration - Leave blank/no entry (passed as argument)
+# AppDuration=

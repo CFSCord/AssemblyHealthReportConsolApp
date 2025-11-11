@@ -1,0 +1,390 @@
+﻿Imports System
+Imports System.IO
+Imports System.Text
+Imports System.Collections.Generic
+Imports System.Globalization
+
+Module NxAppUsageLog
+
+    ' Default values
+    Private Const DEFAULT_LOG_PATH As String = "${TEMP}\\"
+    Private Const DEFAULT_LOG_NAME As String = "nx_user_apps_log"
+    Private Const DEFAULT_LOG_EXTENSION As String = ".csv"
+    Private Const DEFAULT_DATETIME_PATTERN As String = "yyyy-MM-dd HH:mm:ss"
+    Private Const DEFAULT_DURATION_PATTERN As String = "hh\:mm\:ss"
+    Private Const DEFAULT_OUTPUT_PATTERN As String = "DateTime,""AppName"",""AppNote"",AppDuration"
+
+    ' Settings dictionary
+    Private Settings As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+
+    Sub Main()
+        Try
+            ' Initialize settings with defaults
+            InitializeDefaults()
+
+            ' Get settings file path
+            Dim exePath As String = System.Reflection.Assembly.GetExecutingAssembly().Location
+            Dim exeDir As String = Path.GetDirectoryName(exePath)
+            Dim exeNameNoExt As String = Path.GetFileNameWithoutExtension(exePath)
+            Dim iniFilePath As String = Path.Combine(exeDir, exeNameNoExt & ".ini")
+
+            ' Load settings from INI file if it exists
+            If File.Exists(iniFilePath) Then
+                LoadIniFile(iniFilePath)
+            End If
+
+            ' Get command line arguments
+            Dim args As String() = Environment.GetCommandLineArgs()
+            ' Skip the first argument which is the executable path
+            Dim userArgs As String() = If(args.Length > 1, args.Skip(1).ToArray(), Array.Empty(Of String)())
+
+            ' Check for help argument
+            If userArgs.Length > 0 AndAlso (userArgs(0).Equals("Help", StringComparison.OrdinalIgnoreCase) OrElse userArgs(0) = "?") Then
+                ShowHelp(exeDir, exeNameNoExt)
+                Return
+            End If
+
+            ' Parse arguments
+            ParseArguments(userArgs)
+
+            ' Resolve environment variables in paths
+            ResolveEnvironmentVariables()
+
+            ' Build log file path
+            Dim logFilePath As String = GetLogFilePath()
+
+            ' Validate and prepare log entry
+            Dim logEntry As String = BuildLogEntry()
+
+            ' Write to log file
+            WriteToLog(logFilePath, logEntry)
+
+        Catch ex As Exception
+            Console.WriteLine("ERROR: " & ex.Message)
+            Console.WriteLine("Use 'Help' or '?' argument for usage information.")
+            Environment.Exit(1)
+        End Try
+    End Sub
+
+    Private Sub InitializeDefaults()
+        Settings("LogPath") = DEFAULT_LOG_PATH
+        Settings("LogName") = DEFAULT_LOG_NAME
+        Settings("LogExtension") = DEFAULT_LOG_EXTENSION
+        Settings("DateTimePattern") = DEFAULT_DATETIME_PATTERN
+        Settings("DurationPattern") = DEFAULT_DURATION_PATTERN
+        Settings("OutputPattern") = DEFAULT_OUTPUT_PATTERN
+        Settings("AppDateTime") = ""
+        Settings("AppName") = ""
+        Settings("AppNote") = ""
+        Settings("AppDuration") = ""
+        Settings("LogFullPath") = ""
+    End Sub
+
+    Private Sub LoadIniFile(iniFilePath As String)
+        Try
+            Dim lines As String() = File.ReadAllLines(iniFilePath)
+            For Each line As String In lines
+                Dim trimmedLine As String = line.Trim()
+                ' Skip comments and empty lines
+                If String.IsNullOrWhiteSpace(trimmedLine) OrElse trimmedLine.StartsWith("#") Then
+                    Continue For
+                End If
+
+                ' Parse key=value
+                Dim separatorIndex As Integer = trimmedLine.IndexOf("="c)
+                If separatorIndex > 0 Then
+                    Dim key As String = trimmedLine.Substring(0, separatorIndex).Trim()
+                    Dim value As String = trimmedLine.Substring(separatorIndex + 1).Trim()
+
+                    If Not String.IsNullOrEmpty(key) AndAlso Settings.ContainsKey(key) Then
+                        ' Check if value is " " (quote-space-quote) - treat as empty/clear
+                        If value = """ """ OrElse value = "' '" Then
+                            Settings(key) = ""
+                            ' If value is empty (just =), don't overwrite (preserve default)
+                        ElseIf value.Length > 0 Then
+                            Settings(key) = value
+                        End If
+                        ' If value is empty string, we skip and preserve the default
+                    End If
+                End If
+            Next
+        Catch ex As Exception
+            Console.WriteLine("Warning: Could not read INI file: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Sub WriteToLog(logFilePath As String, logEntry As String)
+        Try
+            Dim fileExists As Boolean = File.Exists(logFilePath)
+
+            ' Create directory if it doesn't exist
+            Dim logDir As String = Path.GetDirectoryName(logFilePath)
+            If Not String.IsNullOrEmpty(logDir) AndAlso Not Directory.Exists(logDir) Then
+                Directory.CreateDirectory(logDir)
+            End If
+
+            ' If file doesn't exist, create with header
+            If Not fileExists Then
+                Dim header As String = "DateTime,AppName,AppNote,AppDuration"
+                Using writer As New StreamWriter(logFilePath, False, Encoding.UTF8)
+                    writer.WriteLine(header)
+                End Using
+            End If
+
+            ' Append log entry
+            Using writer As New StreamWriter(logFilePath, True, Encoding.UTF8)
+                writer.WriteLine(logEntry)
+            End Using
+
+        Catch ex As Exception
+            Throw New Exception("Failed to write to log file '" & logFilePath & "': " & ex.Message & vbCrLf &
+                              "Use 'Help' or '?' argument for usage information.")
+        End Try
+    End Sub
+
+    Private Sub ShowHelp(exeDir As String, exeNameNoExt As String)
+        Dim helpFilePath As String = Path.Combine(exeDir, exeNameNoExt & ".md")
+
+        Try
+            ' Check if help file exists
+            If File.Exists(helpFilePath) Then
+                ' Read and display help content
+                Dim helpContent As String = File.ReadAllText(helpFilePath, Encoding.UTF8)
+                Console.WriteLine(helpContent)
+                Console.WriteLine(vbCrLf & "Help file location: " & helpFilePath)
+            Else
+                ' Help file not found
+                Console.WriteLine("Help file not found: " & helpFilePath)
+                Console.WriteLine("Please ensure NxAppUsageLog.md exists in the same directory as the executable.")
+                Return
+            End If
+
+            ' Try to open with default markdown viewer or notepad
+            Try
+                System.Diagnostics.Process.Start(New System.Diagnostics.ProcessStartInfo() With {
+                    .FileName = helpFilePath,
+                    .UseShellExecute = True
+                })
+            Catch
+                ' If default viewer fails, try notepad
+                Try
+                    System.Diagnostics.Process.Start("notepad.exe", helpFilePath)
+                Catch ex As Exception
+                    Console.WriteLine("Could not open help file automatically: " & ex.Message)
+                End Try
+            End Try
+
+        Catch ex As Exception
+            Console.WriteLine("Error reading help file: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Sub ParseArguments(args As String())
+        If args.Length = 0 Then
+            Return
+        End If
+
+        ' Check if arguments are key-value pairs
+        ' Only treat as key-value if we find = or : at the beginning part of arguments
+        ' and it's clearly a key=value or key:value pattern (not time formats)
+        Dim isKeyValue As Boolean = False
+        For Each arg As String In args
+            Dim eqIndex As Integer = arg.IndexOf("="c)
+            Dim colonIndex As Integer = arg.IndexOf(":"c)
+
+            ' Check for = separator
+            If eqIndex > 0 Then
+                isKeyValue = True
+                Exit For
+            End If
+
+            ' Check for : separator, but exclude time formats (HH:MM:SS or duration patterns)
+            ' Time formats typically have : appearing after digits and appearing multiple times
+            ' Key-value pairs have : appearing after a word/key
+            If colonIndex > 0 Then
+                Dim keyPart As String = arg.Substring(0, colonIndex)
+                ' If the part before : is not purely numeric and doesn't look like a date component,
+                ' treat it as a key-value pair
+                If Not String.IsNullOrWhiteSpace(keyPart) AndAlso
+               Not IsNumeric(keyPart) AndAlso
+               Not keyPart.Contains(" "c) AndAlso
+               colonIndex < arg.Length - 1 Then
+                    ' Additional check: if there's another : after this one soon (time format pattern)
+                    Dim nextColonIndex As Integer = arg.IndexOf(":"c, colonIndex + 1)
+                    If nextColonIndex = -1 OrElse (nextColonIndex - colonIndex) > 3 Then
+                        ' Likely a key:value pair, not a time
+                        isKeyValue = True
+                        Exit For
+                    End If
+                End If
+            End If
+        Next
+
+        If isKeyValue Then
+            ' Parse as key-value pairs
+            For Each arg As String In args
+                Dim separator As Char = If(arg.Contains("="c), "="c, ":"c)
+                Dim separatorIndex As Integer = arg.IndexOf(separator)
+                If separatorIndex > 0 Then
+                    Dim key As String = arg.Substring(0, separatorIndex).Trim()
+                    Dim value As String = arg.Substring(separatorIndex + 1).Trim()
+
+                    ' Check if it's a known key
+                    If Settings.ContainsKey(key) Then
+                        ' Check if value is " " (quote-space-quote) - treat as empty/clear
+                        If value = """ """ OrElse value = "' '" Then
+                            Settings(key) = ""
+                        Else
+                            Settings(key) = value
+                        End If
+                    Else
+                        Console.WriteLine("Warning: Unknown key '" & key & "' ignored.")
+                    End If
+                End If
+            Next
+        Else
+            ' Parse as positional arguments
+            ' Expected order: AppDateTime, AppName, AppNote, AppDuration
+            If args.Length >= 1 Then
+                Dim val As String = args(0)
+                Settings("AppDateTime") = If(val = """ """ OrElse val = "' '", "", val)
+            End If
+            If args.Length >= 2 Then
+                Dim val As String = args(1).Trim(""""c)
+                Settings("AppName") = If(val = " ", "", val)
+            End If
+            If args.Length >= 3 Then
+                Dim val As String = args(2).Trim(""""c)
+                Settings("AppNote") = If(val = " ", "", val)
+            End If
+            If args.Length >= 4 Then
+                Dim val As String = args(3)
+                Settings("AppDuration") = If(val = """ """ OrElse val = "' '", "", val)
+            End If
+        End If
+    End Sub
+
+    Private Sub ResolveEnvironmentVariables()
+        ' Resolve environment variables in all path-related settings
+        Dim pathKeys As String() = {"LogPath", "LogFullPath", "SettingsPath"}
+        For Each key As String In pathKeys
+            If Settings.ContainsKey(key) AndAlso Not String.IsNullOrEmpty(Settings(key)) Then
+                Settings(key) = ResolveEnvVars(Settings(key))
+            End If
+        Next
+    End Sub
+
+    Private Function ResolveEnvVars(path As String) As String
+        Dim result As String = path
+
+        ' Resolve ${VAR} format
+        Dim startIndex As Integer = result.IndexOf("${")
+        While startIndex >= 0
+            Dim endIndex As Integer = result.IndexOf("}", startIndex)
+            If endIndex > startIndex Then
+                Dim varName As String = result.Substring(startIndex + 2, endIndex - startIndex - 2)
+                Dim varValue As String = Environment.GetEnvironmentVariable(varName)
+                If varValue IsNot Nothing Then
+                    result = result.Substring(0, startIndex) & varValue & result.Substring(endIndex + 1)
+                End If
+            End If
+            startIndex = result.IndexOf("${", startIndex + 1)
+        End While
+
+        ' Resolve %VAR% format
+        startIndex = result.IndexOf("%")
+        While startIndex >= 0
+            Dim endIndex As Integer = result.IndexOf("%", startIndex + 1)
+            If endIndex > startIndex Then
+                Dim varName As String = result.Substring(startIndex + 1, endIndex - startIndex - 1)
+                Dim varValue As String = Environment.GetEnvironmentVariable(varName)
+                If varValue IsNot Nothing Then
+                    result = result.Substring(0, startIndex) & varValue & result.Substring(endIndex + 1)
+                End If
+            End If
+            startIndex = result.IndexOf("%", If(endIndex >= 0, endIndex + 1, startIndex + 1))
+        End While
+
+        Return result
+    End Function
+
+    Private Function GetLogFilePath() As String
+        ' Check if both LogFullPath and individual components are provided
+        Dim hasFullPath As Boolean = Not String.IsNullOrEmpty(Settings("LogFullPath"))
+        Dim hasComponents As Boolean = Not String.IsNullOrEmpty(Settings("LogPath")) AndAlso
+                                       Not String.IsNullOrEmpty(Settings("LogName"))
+
+        If hasFullPath AndAlso hasComponents Then
+            ' Both provided - log warning
+            Dim warningEntry As String = String.Format("{0},""NxAppUsageLog"",""WARNING: Both LogFullPath and individual path components provided. Use Help argument for guidance."",""""",
+                                                      DateTime.Now.ToString(Settings("DateTimePattern")))
+
+            ' Use LogFullPath as instructed
+            Dim logPath As String = Settings("LogFullPath")
+            Try
+                WriteToLog(logPath, warningEntry)
+            Catch ex As Exception
+                Console.WriteLine("Warning: Could not write warning to log: " & ex.Message)
+            End Try
+            Return logPath
+        ElseIf hasFullPath Then
+            Return Settings("LogFullPath")
+        Else
+            ' Build from components
+            Dim logPath As String = Settings("LogPath")
+            If Not logPath.EndsWith("\") AndAlso Not logPath.EndsWith("/") Then
+                logPath &= "\\"
+            End If
+            Return logPath & Settings("LogName") & Settings("LogExtension")
+        End If
+    End Function
+
+    Private Function BuildLogEntry() As String
+        ' Get or generate AppDateTime
+        Dim appDateTime As String = Settings("AppDateTime")
+        If String.IsNullOrEmpty(appDateTime) Then
+            appDateTime = DateTime.Now.ToString(Settings("DateTimePattern"))
+        End If
+
+        ' Get or generate AppName with warning
+        Dim appName As String = Settings("AppName")
+        Dim appNote As String = Settings("AppNote")
+        If String.IsNullOrEmpty(appName) Then
+            appName = "Unknown"
+            If String.IsNullOrEmpty(appNote) Then
+                appNote = "Unknown app was logged. Use Help argument for guidance."
+            Else
+                appNote = "Unknown app was logged. Use Help argument for guidance. Note: " & appNote
+            End If
+        End If
+
+        ' Get AppDuration
+        Dim appDuration As String = Settings("AppDuration")
+
+        ' Build CSV line with quoted fields
+        Dim csvLine As New StringBuilder()
+        csvLine.Append(appDateTime)
+        csvLine.Append(",""")
+        csvLine.Append(appName.Replace("""", """""")) ' Escape quotes
+        csvLine.Append(""",""")
+        csvLine.Append(appNote.Replace("""", """""")) ' Escape quotes
+        csvLine.Append(""",")
+        csvLine.Append(appDuration)
+
+        Return csvLine.ToString()
+    End Function
+
+
+
+
+    Private Function GetHelpContent() As String
+        Return "# NxAppUsageLog - Application Usage Logger
+
+- You can use this function to make a Help output.
+
+## Overview
+NxAppUsageLog is a simple logging application that records application usage information to a shared CSV log file. It can be called from other applications, scripts, or macros to track when applications run and how long they take." & vbCrLf & vbCrLf
+
+    End Function
+
+End Module

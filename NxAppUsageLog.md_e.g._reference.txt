@@ -1,0 +1,204 @@
+﻿# NxAppUsageLog - Application Usage Logger
+
+## Overview
+NxAppUsageLog is a simple logging application that records application usage information to a shared CSV log file. It can be called from other applications, scripts, or macros to track when applications run and how long they take.
+
+## Features
+- Logs application name, start time, custom notes, and duration
+- Supports multiple applications writing to the same log file
+- Configurable via INI file
+- Command-line arguments override INI settings
+- Supports environment variables in paths
+- Creates log file and directories automatically if needed
+
+## Setup
+
+### INI File
+The application looks for an INI file with the same name as the executable in the same directory.
+
+Example: `NxAppUsageLog.ini`
+
+### Configuration Options
+- `LogPath`: Directory where the log file is saved. Supports `${VAR}` and `%VAR%` environment variables.
+- `LogName`: Base name of the log file (without path or extension).
+- `LogExtension`: Extension of the log file (default is `.csv`).
+- `DateTimePattern`: .NET date/time format for logging the date and time (default is `yyyy-MM-dd HH:mm:ss`).
+- `DurationPattern`: .NET timespan format for logging duration (default is `hh:mm:ss`).
+- `OutputPattern`: Pattern for log output, defines the order of columns in the log file.
+
+### Command-Line Arguments
+Command-line arguments take precedence over INI file settings. The following arguments are supported:
+
+#### 1. Positional Arguments
+- `AppDateTime`: The date and time of the application run.
+- `AppName`: The name of the application.
+- `AppNote`: Custom notes about the application run.
+- `AppDuration`: The duration of the application run.
+
+#### 2. Key-Value Pairs
+Arguments can be in any order using `Key=Value` or `Key:Value` format:
+
+Key-value pairs can override INI settings:
+### Environment Variables
+The following environment variable formats are supported:
+- `${TEMP}` - Unix-style format
+- `%TEMP%` - Windows-style format
+
+Both resolve to the same environment variable value.
+
+### Examples
+- Log an application run:
+  ```
+  NxAppUsageLog.exe "2023-10-17 14:30:00" "MyApp" "Processing data" "00:05:00"
+  ```
+- Set log path and name via command line:
+  ```
+  NxAppUsageLog.exe LogPath="C:\Logs" LogName="myapplog" "2023-10-17 14:30:00" "MyApp" "Processing data" "00:05:00"
+  ```
+- Using environment variables:
+  ```
+  NxAppUsageLog.exe "${TEMP}" "MyApp" "Processing data" "00:05:00"
+  ```
+
+Any argument can be empty:
+- Log an application run with empty " " note:
+  ```
+  NxAppUsageLog.exe "2023-10-17 14:30:00" "MyApp" " " "00:05:00"
+  ```
+- Log an application run with default duration:
+  ```
+  NxAppUsageLog.exe "2023-10-17 14:30:00" "MyApp" "Processing data"
+  ```
+- Set log path and name via command line with empty values:
+  ```
+  NxAppUsageLog.exe LogPath="" LogName="" "2023-10-17 14:30:00" "MyApp" "Processing data" "00:05:00"
+  ```
+
+## Notes
+- The application must have permission to write to the log directory.
+- If the log file is shared among multiple users or applications, ensure that the `AppName` and `AppDuration` are properly set to avoid conflicts.
+- For detailed information on date/time and timespan formats, consult the .NET documentation on [Standard TimeSpan format strings](https://docs.microsoft.com/en-us/dotnet/standard/base-types/standard-timespan-format-strings) and [Standard DateTime format strings](https://docs.microsoft.com/en-us/dotnet/standard/base-types/standard-datetime-format-strings).
+
+## Troubleshooting
+- If the application fails to start or throws errors, ensure that the .NET runtime is properly installed and that the application has access to the required files and directories.
+- For permission issues, try running the application as an administrator or modify the INI file to specify a different log path.
+
+## Support
+For issues, suggestions, or contributions, please contact the maintainer or open an issue on the project's repository.
+
+## License
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+
+
+
+### Available Keys
+````````
+- `AppDateTime` - Start date/time (format: yyyy-MM-dd HH:mm:ss)
+- `AppName` - Name of the application
+- `AppNote` - Custom note or message
+- `AppDuration` - Duration in hh:mm:ss format
+- `LogPath` - Directory for log file
+- `LogName` - Name of log file (without extension)
+- `LogExtension` - File extension (e.g., .csv)
+- `LogFullPath` - Complete path to log file (overrides LogPath/LogName/LogExtension)
+- `DateTimePattern` - Format for date/time output
+- `DurationPattern` - Format for duration output
+````````
+
+### Default Behavior
+````````
+- If `AppDateTime` is not provided, current date/time is used
+- If `AppName` is not provided, log entry notes ""Unknown app"" with reminder to use Help
+- If `AppDuration` is not provided, field is left empty
+- `AppNote` can always be empty
+````````
+
+## Calling from Different Languages
+
+### JavaScript (Node.js)	
+````````
+const { exec } = require('child_process');
+exec('NxAppUsageLog.exe "2023-10-17 14:30:00" "MyScript.js" "Script completed" "00:00:15"', (error, stdout, stderr) => {
+	if (error) {
+		console.error(`Error: ${error.message}`);
+		return;
+	}
+	if (stderr) {
+		console.error(`Stderr: ${stderr}`);
+		return;
+	}
+	console.log(`Stdout: ${stdout}`);
+}); ''
+````````
+### VB.NET
+````````
+Imports System.Diagnostics
+Process.Start("NxAppUsageLog.exe", """2023-10-17 14:30:00"" ""MyScript.vb"" ""Script completed"" ""00:00:15""")''
+````````
+### VBScript
+````````
+Dim shell Set shell = CreateObject("WScript.Shell") 
+shell.Run "NxAppUsageLog.exe ""2023-10-17 14:30:00"" ""MyScript.vbs"" ""Script completed"" ""00:00:15""", 0, True
+````````
+### PowerShell
+````````
+Start-Process -FilePath "NxAppUsageLog.exe" -ArgumentList '"2023-10-17 14:30:00"', '"MyScript.ps1"', '"Script completed"', '"00:00:15"' -NoNewWindow -Wait
+````````
+### Batch File
+````````
+NxAppUsageLog.exe "2023-10-17 14:30:00" "MyScript.bat" "Script completed" "00:00:15"
+````````
+### Python
+````````
+import subprocess 
+subprocess.run(['NxAppUsageLog.exe', '2023-10-17 14:30:00', 'MyScript.py', 'Script completed', '00:00:15'])
+````````
+### C#
+````````
+using System.Diagnostics; 
+Process.Start("NxAppUsageLog.exe", ""2023-10-17 14:30:00" "MyApp.exe" "Script completed" "00:00:15"");
+````````
+### NX Menuscript
+````````
+ACTIONS NxAppUsageLog.exe "2023-10-17 14:30:00" "MyNXScript.mscr" "Script completed" "00:00:15"
+````````
+
+#### INI Value Handling
+- **Empty value** (`Key=`) - Preserves the default value, does not overwrite
+- **Space in quotes** (`Key=" "`) - Clears the value, sets to empty string
+- **Any other value** (`Key=value`) - Overwrites with the specified value
+
+Examples:
+````````
+# Settings File: NxAppUsageLog.ini
+# SettingsPath - Leave blank/no entry (can be passed as argument if needed)
+# SettingsPath=
+
+LogPath=${TEMP}\
+LogName=nx_user_apps_log
+LogExtension=.csv
+
+# LogFullPath - Use when desired to specify complete path on one line
+# LogFullPath=${TEMP}\nx_user_apps_log.csv
+
+# AppDateTime - Leave blank/no entry (passed as argument from calling app)
+# AppDateTime=
+
+# AppName - Leave blank/no entry (passed as argument from calling app)
+# AppName=
+
+# AppNote - Leave blank/no entry (passed as argument from calling app)
+# AppNote=
+
+# DateTimePattern - Customize date/time format if desired. All apps will need updating for consistancy. (MM = month like 01, mm = minutes)
+DateTimePattern=yyyy-MM-dd HH:mm:ss
+DurationPattern=hh:mm:ss
+OutputPattern=DateTime,"AppName","AppNote",AppDuration
+
+# AppDuration - Leave blank/no entry (passed as argument)
+# AppDuration=
+
+````````
+
+
