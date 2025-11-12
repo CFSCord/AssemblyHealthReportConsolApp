@@ -1,10 +1,11 @@
 ﻿Option Strict Off
 Imports System
-Imports NXOpen
 Imports System.Diagnostics
-Imports System.Windows.Forms
 Imports System.IO
 Imports System.Text
+Imports System.Windows.Forms
+Imports NXOpen
+Imports NXOpen.BasePart
 
 Module AssemblyHealthReport
 
@@ -20,7 +21,6 @@ Module AssemblyHealthReport
     Private OutputWriter As StreamWriter = Nothing
     Private HelpFilePath As String = ""
 
-
     ' Custom enum to replace BlockStyler.Enumeration
     Public Enum LoadOptionEnum
         MinimallyLoadLightweightDisplay
@@ -35,30 +35,69 @@ Module AssemblyHealthReport
             ' Get command-line arguments
             Dim args As String() = Environment.GetCommandLineArgs()
 
+            ' DEBUG: Show what we received
+            Console.WriteLine("=== DEBUG: Command Line Arguments ===")
+            Console.WriteLine("Total arguments: " & args.Length)
+            For i As Integer = 0 To args.Length - 1
+                Console.WriteLine("  args(" & i & ") = [" & args(i) & "]")
+            Next
+            Console.WriteLine("=====================================")
+            Console.WriteLine("")
+
+            ' When run through run_dotnet_nxopen.exe:
+            ' args(0) = path to run_dotnet_nxopen.exe (or our exe if run directly)
+            ' args(1) = path to our .exe (when through wrapper) OR first arg (if direct)
+            ' args(2+) = actual arguments (when through wrapper)
+
+            ' Determine starting index for actual arguments
+            Dim startIndex As Integer = 1
+
+            ' Check if being run through run_dotnet_nxopen
+            If args.Length > 1 AndAlso args(1).ToLower().Contains("assemblyhealthreport") AndAlso args(1).ToLower().EndsWith(".exe") Then
+                ' args(1) is our exe path, so real args start at index 2
+                startIndex = 2
+                Console.WriteLine("Detected run_dotnet_nxopen wrapper - arguments start at index 2")
+            Else
+                ' Running directly, args start at index 1
+                startIndex = 1
+                Console.WriteLine("Direct execution detected - arguments start at index 1")
+            End If
+
+            Console.WriteLine("Using startIndex: " & startIndex)
+            Console.WriteLine("")
+
             ' Check for help request
-            If args.Length >= 2 Then
-                Dim firstArg As String = args(1).Trim().ToLower()
+            If args.Length > startIndex Then
+                Dim firstArg As String = args(startIndex).Trim().ToLower()
                 If firstArg = "help" OrElse firstArg = "/h" OrElse firstArg = "/?" OrElse firstArg = "-h" OrElse firstArg = "--help" Then
                     ShowHelp()
                     Return
                 End If
             End If
 
-            If args.Length < 2 Then
-                ShowUsage()
-                Return
-            End If
-
-            ' Parse command-line arguments
-            ParseCommandLineArguments(args)
-
-            ' Validate part number
-            If String.IsNullOrEmpty(PartToOpen) Then
-                Console.WriteLine("ERROR: Part number is required.")
+            ' Check if we have enough arguments
+            If args.Length < startIndex + 1 Then
+                Console.WriteLine("ERROR: Not enough arguments.")
+                Console.WriteLine("Expected at least " & (startIndex + 1) & " arguments, got " & args.Length)
                 ShowUsage()
                 Environment.Exit(1)
                 Return
             End If
+
+            ' Parse command-line arguments starting from correct index
+            ParseCommandLineArguments(args, startIndex)
+
+            ' Validate part number
+            If String.IsNullOrEmpty(PartToOpen) Then
+                Console.WriteLine("ERROR: Part number is required.")
+                Console.WriteLine("PartToOpen is empty after parsing.")
+                ShowUsage()
+                Environment.Exit(1)
+                Return
+            End If
+
+            Console.WriteLine("Part to open: " & PartToOpen)
+            Console.WriteLine("")
 
             ' Set default paths if not provided
             SetDefaultPaths()
@@ -96,16 +135,16 @@ Module AssemblyHealthReport
         Console.WriteLine("===========================================")
         Console.WriteLine("")
         Console.WriteLine("USAGE:")
-        Console.WriteLine("  AssemblyHealthReport.bat <PartNumber> [Options]")
+        Console.WriteLine("  AssemblyHealthReportConsolApp.bat <PartNumber> [Options]")
         Console.WriteLine("")
         Console.WriteLine("EXAMPLES:")
         Console.WriteLine("  Native mode:")
-        Console.WriteLine("    AssemblyHealthReport.bat 12345-A.prt")
-        Console.WriteLine("    AssemblyHealthReport.bat C:\Parts\Assembly.prt")
+        Console.WriteLine("    AssemblyHealthReportConsolApp.bat 12345-A.prt")
+        Console.WriteLine("    AssemblyHealthReportConsolApp.bat C:\Parts\Assembly.prt")
         Console.WriteLine("")
         Console.WriteLine("  Managed mode:")
-        Console.WriteLine("    AssemblyHealthReport.bat @DB/2229228/02")
-        Console.WriteLine("    AssemblyHealthReport.bat 2229228/02")
+        Console.WriteLine("    AssemblyHealthReportConsolApp.bat @DB/2229228/02")
+        Console.WriteLine("    AssemblyHealthReportConsolApp.bat 2229228/02")
         Console.WriteLine("")
         Console.WriteLine("OPTIONS (Key=Value or Key:Value format):")
         Console.WriteLine("  PartNumber=<value>           Part to analyze")
@@ -123,7 +162,7 @@ Module AssemblyHealthReport
         Console.WriteLine("  - Partially Load")
         Console.WriteLine("  - Fully Load")
         Console.WriteLine("")
-        Console.WriteLine("For detailed help, run: AssemblyHealthReport.bat help")
+        Console.WriteLine("For detailed help, run: AssemblyHealthReportConsolApp.bat help")
     End Sub
 
     Private Sub ShowHelp()
@@ -168,16 +207,19 @@ Module AssemblyHealthReport
         End Try
     End Sub
 
-    Private Sub ParseCommandLineArguments(args As String())
-        ' Parse all arguments (support both key=value and key:value)
-        For i As Integer = 1 To args.Length - 1
+    Private Sub ParseCommandLineArguments(args As String(), startIndex As Integer)
+        ' Parse all arguments starting from startIndex
+        For i As Integer = startIndex To args.Length - 1
             Dim arg As String = args(i).Trim()
+
+            Console.WriteLine("Parsing arg(" & i & "): [" & arg & "]")
 
             ' Check if it's a key-value pair
             Dim separator As Integer = -1
             If arg.Contains("=") Then
                 separator = arg.IndexOf("=")
-            ElseIf arg.Contains(":") Then
+            ElseIf arg.Contains(":") AndAlso Not arg.Contains(":\") Then
+                ' Only treat as key:value if it's not a Windows path
                 separator = arg.IndexOf(":")
             End If
 
@@ -185,6 +227,8 @@ Module AssemblyHealthReport
                 ' Parse as key-value pair
                 Dim key As String = arg.Substring(0, separator).Trim().ToLower()
                 Dim value As String = arg.Substring(separator + 1).Trim(""""c)
+
+                Console.WriteLine("  Detected key=value: key=[" & key & "] value=[" & value & "]")
 
                 Select Case key
                     Case "partnumber", "part"
@@ -208,9 +252,14 @@ Module AssemblyHealthReport
                 ' First non-key-value argument is the part number
                 If String.IsNullOrEmpty(PartToOpen) Then
                     PartToOpen = arg
+                    Console.WriteLine("  Set as part number: [" & PartToOpen & "]")
                 End If
             End If
         Next
+
+        Console.WriteLine("")
+        Console.WriteLine("After parsing: PartToOpen = [" & PartToOpen & "]")
+        Console.WriteLine("")
     End Sub
 
     Private Sub SetDefaultPaths()
@@ -352,12 +401,14 @@ Module AssemblyHealthReport
 
     Private Function RunAssemblyHealthReport() As Integer
         Dim errorCode As Integer = 0
+        Dim theSession As NXOpen.Session = Nothing
+        Dim basePart1 As NXOpen.BasePart = Nothing
 
         Try
             ' Initialize output writer
             OutputWriter = New StreamWriter(ReportPath, False)
 
-            Dim theSession As NXOpen.Session = NXOpen.Session.GetSession()
+            theSession = NXOpen.Session.GetSession()
 
             ' Get syslog path
             Dim syslogPath As String = GetSyslogPath()
@@ -396,7 +447,6 @@ Module AssemblyHealthReport
             StopwatchLoad.Start()
 
             ' Open the part
-            Dim basePart1 As NXOpen.BasePart = Nothing
             Dim partLoadStatus1 As NXOpen.PartLoadStatus = Nothing
 
             If partIdentifier.StartsWith("@DB/") Then
@@ -474,6 +524,67 @@ Module AssemblyHealthReport
             WriteLine(ex.ToString())
             Console.WriteLine("ERROR: " & ex.Message)
             Console.WriteLine("See report file for details: " & ReportPath)
+        Finally
+            ' ====================================================================
+            ' CLEANUP: Close all parts and exit NX session
+            ' ====================================================================
+            Try
+                WriteLine("")
+                WriteLine("******* Cleanup *******")
+
+                If theSession IsNot Nothing Then
+                    ' Get list of all open parts before closing
+                    Dim openParts As PartCollection = theSession.Parts
+                    Dim partCount As Integer = 0
+
+                    ' Count open parts
+                    For Each part As BasePart In openParts
+                        partCount += 1
+                    Next
+
+                    WriteLine("Closing " & partCount.ToString() & " open part(s)...")
+
+
+                    If partCount > 0 Then
+                        Try
+                            ' Close all parts at once without saving
+                            ' Create responses object
+                            Dim resps As NXOpen.PartCloseResponses = theSession.Parts.NewPartCloseResponses()
+
+                            ' Specify close behavior for modified parts
+                            Dim closeMod As NXOpen.BasePart.CloseModified = NXOpen.BasePart.CloseModified.CloseModified
+
+                            ' Close all parts using the correct signature
+                            theSession.Parts.CloseAll(closeMod, resps)
+
+                            ' Switch to no-part mode
+                            theSession.ApplicationSwitchImmediate("UG_APP_NOPART")
+
+                            WriteLine("All parts closed successfully.")
+
+                            ' Dispose response object
+                            resps.Dispose()
+
+                            ' Clear references
+                            openParts = Nothing
+                            partCount = 0
+
+                        Catch closeEx As Exception
+                            WriteLine("  Warning: Error closing parts: " & closeEx.Message)
+                        End Try
+                    Else
+                        WriteLine("No parts open to close.")
+                    End If
+                    
+                    WriteLine("")
+                    WriteLine("Cleanup complete.")
+                    
+                End If
+                
+            Catch cleanupEx As Exception
+                WriteLine("WARNING: Error during cleanup: " & cleanupEx.Message)
+                Console.WriteLine("WARNING: Error during cleanup: " & cleanupEx.Message)
+            End Try
         End Try
 
         Return errorCode
@@ -511,39 +622,82 @@ Module AssemblyHealthReport
         End If
     End Function
 
+
     Sub SetLoadOptions(ByRef LoadOption As NXOpen.LoadOptions.LoadOption, ByRef LoadComponents As NXOpen.LoadOptions.LoadComponents)
-        Dim theSession As NXOpen.Session = NXOpen.Session.GetSession()
+        Try
+            Dim theSession As NXOpen.Session = NXOpen.Session.GetSession()
 
-        Dim configurationContextBuilder1 As NXOpen.PDM.ConfigurationContextBuilder = Nothing
-        configurationContextBuilder1 = theSession.ConfigurationManager.CreateConfigurationContextBuilder()
-        configurationContextBuilder1.ConfigType = NXOpen.PDM.ConfigurationContextBuilder.ConfigContextType.DefineorLoadContext
-        configurationContextBuilder1.ConfigDetail = NXOpen.PDM.ConfigurationContextBuilder.ConfigurationDetail.DefineinNX
+            ' Check if ConfigurationManager is available (indicates NX is properly initialized)
+            If theSession.ConfigurationManager Is Nothing Then
+                Console.WriteLine("WARNING: ConfigurationManager not available - NX may not be fully initialized")
+                Console.WriteLine("         Skipping PDM configuration...")
 
-        theSession.Parts.LoadOptions.ComponentsToLoad = LoadComponents
-        theSession.Parts.LoadOptions.PartLoadOption = LoadOption
-        theSession.Parts.LoadOptions.SetInterpartData(False, NXOpen.LoadOptions.Parent.Partial)
-        theSession.Parts.LoadOptions.AllowSubstitution = False
-        theSession.Parts.LoadOptions.GenerateMissingPartFamilyMembers = True
-        theSession.Parts.LoadOptions.AbortOnFailure = False
-        theSession.Parts.LoadOptions.OptionUpdateSubsetOnLoad = NXOpen.LoadOptions.UpdateSubsetOnLoad.None
+                ' Set basic load options without PDM configuration
+                theSession.Parts.LoadOptions.ComponentsToLoad = LoadComponents
+                theSession.Parts.LoadOptions.PartLoadOption = LoadOption
+                theSession.Parts.LoadOptions.SetInterpartData(False, NXOpen.LoadOptions.Parent.Partial)
+                theSession.Parts.LoadOptions.AllowSubstitution = False
+                theSession.Parts.LoadOptions.GenerateMissingPartFamilyMembers = True
+                theSession.Parts.LoadOptions.AbortOnFailure = False
+                theSession.Parts.LoadOptions.OptionUpdateSubsetOnLoad = NXOpen.LoadOptions.UpdateSubsetOnLoad.None
 
-        Dim referenceSets1(5) As String
-        referenceSets1(0) = "As Saved"
-        referenceSets1(1) = "Use Model"
-        referenceSets1(2) = "Entire Part"
-        referenceSets1(3) = "Empty"
-        referenceSets1(4) = "Use Simplified"
-        referenceSets1(5) = "TLA"
-        theSession.Parts.LoadOptions.SetDefaultReferenceSets(referenceSets1)
+                Dim referenceSetsWo(5) As String
+                referenceSetsWo(0) = "As Saved"
+                referenceSetsWo(1) = "Use Model"
+                referenceSetsWo(2) = "Entire Part"
+                referenceSetsWo(3) = "Empty"
+                referenceSetsWo(4) = "Use Simplified"
+                referenceSetsWo(5) = "TLA"
+                theSession.Parts.LoadOptions.SetDefaultReferenceSets(referenceSetsWo)
 
-        theSession.Parts.LoadOptions.ReferenceSetOverride = False
-        theSession.Parts.LoadOptions.SetBookmarkComponentsToLoad(True, False, NXOpen.LoadOptions.BookmarkComponents.LoadVisible)
-        theSession.Parts.LoadOptions.BookmarkRefsetLoadBehavior = NXOpen.LoadOptions.BookmarkRefsets.ImportData
+                theSession.Parts.LoadOptions.ReferenceSetOverride = False
+                theSession.Parts.LoadOptions.SetBookmarkComponentsToLoad(True, False, NXOpen.LoadOptions.BookmarkComponents.LoadVisible)
+                theSession.Parts.LoadOptions.BookmarkRefsetLoadBehavior = NXOpen.LoadOptions.BookmarkRefsets.ImportData
 
-        Dim nXObject1 As NXOpen.NXObject = Nothing
-        nXObject1 = configurationContextBuilder1.Commit()
+                Return
+            End If
 
-        configurationContextBuilder1.Destroy()
+            ' Full PDM configuration (for TeamCenter)
+            Dim configurationContextBuilder1 As NXOpen.PDM.ConfigurationContextBuilder = Nothing
+            configurationContextBuilder1 = theSession.ConfigurationManager.CreateConfigurationContextBuilder()
+            configurationContextBuilder1.ConfigType = NXOpen.PDM.ConfigurationContextBuilder.ConfigContextType.DefineorLoadContext
+            configurationContextBuilder1.ConfigDetail = NXOpen.PDM.ConfigurationContextBuilder.ConfigurationDetail.DefineinNX
+
+            theSession.Parts.LoadOptions.ComponentsToLoad = LoadComponents
+            theSession.Parts.LoadOptions.PartLoadOption = LoadOption
+            theSession.Parts.LoadOptions.SetInterpartData(False, NXOpen.LoadOptions.Parent.Partial)
+            theSession.Parts.LoadOptions.AllowSubstitution = False
+            theSession.Parts.LoadOptions.GenerateMissingPartFamilyMembers = True
+            theSession.Parts.LoadOptions.AbortOnFailure = False
+            theSession.Parts.LoadOptions.OptionUpdateSubsetOnLoad = NXOpen.LoadOptions.UpdateSubsetOnLoad.None
+
+            Dim referenceSets1(5) As String
+            referenceSets1(0) = "As Saved"
+            referenceSets1(1) = "Use Model"
+            referenceSets1(2) = "Entire Part"
+            referenceSets1(3) = "Empty"
+            referenceSets1(4) = "Use Simplified"
+            referenceSets1(5) = "TLA"
+            theSession.Parts.LoadOptions.SetDefaultReferenceSets(referenceSets1)
+
+            theSession.Parts.LoadOptions.ReferenceSetOverride = False
+            theSession.Parts.LoadOptions.SetBookmarkComponentsToLoad(True, False, NXOpen.LoadOptions.BookmarkComponents.LoadVisible)
+            theSession.Parts.LoadOptions.BookmarkRefsetLoadBehavior = NXOpen.LoadOptions.BookmarkRefsets.ImportData
+
+            Dim nXObject1 As NXOpen.NXObject = Nothing
+            nXObject1 = configurationContextBuilder1.Commit()
+
+            configurationContextBuilder1.Destroy()
+
+        Catch ex As Exception
+            Console.WriteLine("WARNING: Error in SetLoadOptions: " & ex.Message)
+            Console.WriteLine("         Continuing with basic load options...")
+
+            ' Fallback to basic options
+            Dim theSession As NXOpen.Session = NXOpen.Session.GetSession()
+            theSession.Parts.LoadOptions.ComponentsToLoad = LoadComponents
+            theSession.Parts.LoadOptions.PartLoadOption = LoadOption
+        End Try
     End Sub
 
     Sub OpenComponents(ByRef basePart As NXOpen.BasePart)
@@ -588,6 +742,8 @@ Module AssemblyHealthReport
             WriteFullline(DIAGComponent.DisplayName & " = " & Stopwatch.Elapsed.ToString())
         End If
     End Sub
+
+
 
     Sub AssemblyTreeCrawl(ByVal c As Assemblies.Component, ByVal indent As String)
         Dim theSession As Session = Session.GetSession()

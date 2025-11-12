@@ -18,20 +18,24 @@ The **Assembly Health Report** is an NXOpen batch tool that analyzes NX assembli
 ## Quick Start
 
 ### Native Mode (File System)
-AssemblyHealthReport.bat C:\Parts\MyAssembly.prt
-
-### Managed Mode (TeamCenter)
-AssemblyHealthReport.bat tc://MyTeamCenterServer/MyAssembly.prt
+AssemblyHealthReport.bat C:\Parts\MyAssembly.prt (""C:\My Parts\My Assembly.prt"")
 
 Or simply:
-AssemblyHealthReport.bat 2229228/02
+AssemblyHealthReport.bat ""2229228-02 My Assembly.prt"" (will check for Load Options Search Directories then search)
+
+
+### Managed Mode (PDM or TeamCenter)
+AssemblyHealthReport.bat @DB/2229228/02
+
+Or simply:
+AssemblyHealthReport.bat 2229228 (will assume and fixed to @DB/2229228)
 
 ---
 
 ## Usage
 
 ### Basic Syntax
-AssemblyHealthReport.bat <PartNumber> [Options]
+AssemblyHealthReport.bat [PartNumber | PartNumber=<value>] [Options]
 
 ### Command-Line Options
 
@@ -265,4 +269,3 @@ For issues or questions:
   - Native and managed mode support
   - Configurable load options
   - Part counting and warnings
----
