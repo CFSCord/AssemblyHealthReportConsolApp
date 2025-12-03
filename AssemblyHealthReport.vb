@@ -10,19 +10,23 @@ Imports NXOpen.BasePart
 Module AssemblyHealthReport
 
     ' Configuration variables
-    Private ConfigIniPath As String = ""
-    Private ReportPath As String = ""
-    Private UsageLogPath As String = ""
+    Private ConfigIniPath As String = "" ' Path to INI fil. Not Used for now
+    Private ReportPath As String = "" ' Output report path. If empty, use default temp dir. Can use Enviroment Variables %UGII_TMP_DIR% or ${UGII_TMP_DIR}
+    Private UsageLogPath As String = "" ' Usage log path. If empty, use default temp dir.
+    Private HelpFilePath As String = ""
     Private PartToOpen As String = ""
+    ' Private LoadOptionsComponents As String = "" ' All, StructureOnly, As Saved, ...
+    Private LoadOptionsPartLoad As String = "" ' String for SelectedLoadOption
+    Private LoadOptionsSearchDirectories As String = "" ' If Not Blake and Native
     Private SelectedLoadOption As NXOpen.LoadOptions.LoadOption = LoadOptions.LoadOption.PartiallyLoadLightweightDisplay
     Private EnablePartCount As Boolean = True
     Private EnableOpenDiag As Boolean = False
     Private TotalPartCount As Integer = 0
     Private OutputWriter As StreamWriter = Nothing
-    Private HelpFilePath As String = ""
+
 
     ' Custom enum to replace BlockStyler.Enumeration
-    Public Enum LoadOptionEnum
+    Public Enum LoadOptionPartLoadEnum
         MinimallyLoadLightweightDisplay
         PartiallyLoadLightweightDisplay
         FullyLoadLightweightDisplay
@@ -274,6 +278,11 @@ Module AssemblyHealthReport
             ConfigIniPath = Path.Combine(exeDir, exeName & ".ini")
         End If
 
+        ' Default Help File path
+        If String.IsNullOrEmpty(HelpFilePath) Then
+            HelpFilePath = Path.Combine(exeDir, exeName & ".md")
+        End If
+
         ' Default Report path (temp directory with timestamp)
         If String.IsNullOrEmpty(ReportPath) Then
             ReportPath = Path.Combine(tempDir, exeName & "_Report_" & timestamp & ".txt")
@@ -284,10 +293,6 @@ Module AssemblyHealthReport
             UsageLogPath = Path.Combine(tempDir, exeName & "_UsageLog.txt")
         End If
 
-        ' Default Help File path
-        If String.IsNullOrEmpty(HelpFilePath) Then
-            HelpFilePath = Path.Combine(exeDir, exeName & ".md")
-        End If
     End Sub
 
     Private Sub LoadConfiguration()

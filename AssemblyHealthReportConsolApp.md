@@ -109,6 +109,13 @@ AssemblyHealthReport.bat MyAssembly.prt EnablePartCount="False"
 ### Example 6: Multiple Options
 AssemblyHealthReport.bat MyAssembly.prt PartLoadOption="Fully Load" EnableOpenDiag="True" ReportPath="C:\Reports\MyReport.txt"
 
+### Example 7: Uses All Defaults
+AssemblyHealthReport.bat MyAssembly.prt
+
+### Example 8: Overrides PartLoadOption, Keeps Other Defaults
+AssemblyHealthReport.bat MyAssembly.prt PartLoadOption="Fully Load"
+
+
 ## Configuration File (Optional)
 
 You can create an `AssemblyHealthReport.ini` file in the same directory as the executable to set default values.
@@ -269,3 +276,9 @@ For issues or questions:
   - Native and managed mode support
   - Configurable load options
   - Part counting and warnings
+
+---
+
+## Additional Examples
+
+

@@ -112,6 +112,7 @@
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
+    <None Include="Ass" />
     <None Include="AssemblyHealthReportConsolApp.bat" />
     <None Include="AssemblyHealthReportConsolApp.md" />
     <None Include="My Project\Application.myapp">
